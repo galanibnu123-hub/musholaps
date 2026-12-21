@@ -1,0 +1,10 @@
+{
+  "name": "Remix Mushola KCIC Padalarang",
+  "description": "Aplikasi kerja, absensi foto masuk dan pulang, kalender kehadiran, rencana kerja, program kerja, serta arsip foto laporan progress dan hasil Mushola KCIC Padalarang — Angkasa Pura Supports.",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,435 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Global Hardened Primitives
+    // ---------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'galanibnu123@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateKey(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidShift(val) {
+      return val is string && val in [
+        'Pagi (06.00 - 14.00)',
+        'Sore (14.00 - 22.00)',
+        'Malam (22.00 - 06.00)',
+        'Reguler (08.00 - 17.00)'
+      ];
+    }
+
+    function isValidCategory(val) {
+      return val is string && val in [
+        'Kebersihan',
+        'Pemeliharaan',
+        'Kenyamanan Jamaah',
+        'Perlengkapan',
+        'Pelayanan',
+        'Administrasi'
+      ];
+    }
+
+    function isValidUploadUrl(val, allowEmpty) {
+      return val is string && val.size() <= 300 && (
+        (allowEmpty && val == '') ||
+        val.matches('^/api/uploads/(absensi|progress|hasil)/[a-zA-Z0-9_\\-.]+$')
+      );
+    }
+
+    function isValidStoragePath(val, allowEmpty) {
+      return val is string && val.size() <= 300 && (
+        (allowEmpty && val == '') ||
+        val.matches('^uploads/(absensi|laporan-progress|laporan-hasil)/[a-zA-Z0-9_\\-.]+$')
+      );
+    }
+
+    function isValidPhotoUrlField(val) {
+      return val is string && val.size() <= 500 && (
+        val == '' ||
+        val.matches('^https://.*')
+      );
+    }
+
+    // ---------------------------------------------------------
+    // Entity Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'position', 'unit', 'defaultShift', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'position', 'unit', 'defaultShift', 'photoURL', 'employeeId', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.position is string && data.position.size() >= 1 && data.position.size() <= 120
+        && data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 120
+        && isValidShift(data.defaultShift)
+        && (!('photoURL' in data) || isValidPhotoUrlField(data.photoURL))
+        && (!('employeeId' in data) || (data.employeeId is string && data.employeeId.size() <= 64))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'role', 'createdAt'])
+        && isValidId(data.uid)
+        && data.role == 'admin'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll([
+          'userId', 'userName', 'dateKey', 'dayName', 'shift',
+          'clockInTime', 'clockInTimestamp', 'clockInPhotoUrl', 'clockInPhotoPath', 'clockInFileName', 'clockInNote',
+          'clockOutTime', 'clockOutTimestamp', 'clockOutPhotoUrl', 'clockOutPhotoPath', 'clockOutFileName', 'clockOutNote',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'userName', 'dateKey', 'dayName', 'shift',
+          'clockInTime', 'clockInTimestamp', 'clockInPhotoUrl', 'clockInPhotoPath', 'clockInFileName', 'clockInNote',
+          'clockOutTime', 'clockOutTimestamp', 'clockOutPhotoUrl', 'clockOutPhotoPath', 'clockOutFileName', 'clockOutNote',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
+        && isValidDateKey(data.dateKey)
+        && data.dayName is string && data.dayName.size() >= 3 && data.dayName.size() <= 20
+        && isValidShift(data.shift)
+        && data.clockInTime is string && data.clockInTime.size() >= 5 && data.clockInTime.size() <= 12
+        && data.clockInTimestamp is number && data.clockInTimestamp > 0
+        && isValidUploadUrl(data.clockInPhotoUrl, false)
+        && isValidStoragePath(data.clockInPhotoPath, false)
+        && data.clockInFileName is string && data.clockInFileName.size() >= 1 && data.clockInFileName.size() <= 180
+        && data.clockInNote is string && data.clockInNote.size() <= 400
+        && data.clockOutTime is string && data.clockOutTime.size() <= 12
+        && data.clockOutTimestamp is number && data.clockOutTimestamp >= 0
+        && isValidUploadUrl(data.clockOutPhotoUrl, true)
+        && isValidStoragePath(data.clockOutPhotoPath, true)
+        && data.clockOutFileName is string && data.clockOutFileName.size() <= 180
+        && data.clockOutNote is string && data.clockOutNote.size() <= 400
+        && data.status is string && data.status in ['in_progress', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChecklist(listData) {
+      return listData is list
+        && listData.size() <= 15
+        && (
+          listData.size() == 0 ||
+          (
+            listData[0] is map
+            && listData[0].keys().hasAll(['id', 'text', 'done'])
+            && listData[0].keys().hasOnly(['id', 'text', 'done'])
+            && listData[0].id is string && listData[0].id.size() <= 64
+            && listData[0].text is string && listData[0].text.size() >= 1 && listData[0].text.size() <= 160
+            && listData[0].done is bool
+          )
+        );
+    }
+
+    function isValidWorkPlan(data) {
+      return data.keys().hasAll([
+          'userId', 'picName', 'title', 'category', 'priority', 'scheduleType',
+          'targetDate', 'location', 'description', 'checklistSummary', 'progressPercent',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'picName', 'title', 'category', 'priority', 'scheduleType',
+          'targetDate', 'location', 'description', 'checklistSummary', 'progressPercent',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.picName is string && data.picName.size() >= 1 && data.picName.size() <= 120
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+        && isValidCategory(data.category)
+        && data.priority is string && data.priority in ['Tinggi', 'Sedang', 'Rendah']
+        && data.scheduleType is string && data.scheduleType in ['Harian', 'Mingguan', 'Bulanan']
+        && isValidDateKey(data.targetDate)
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 120
+        && data.description is string && data.description.size() <= 1000
+        && isValidChecklist(data.checklistSummary)
+        && data.progressPercent is number && data.progressPercent >= 0 && data.progressPercent <= 100
+        && data.status is string && data.status in ['rencana', 'berjalan', 'selesai']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkProgram(data) {
+      return data.keys().hasAll([
+          'userId', 'code', 'title', 'period', 'category', 'objective',
+          'targetMetric', 'scheduleLabel', 'picName', 'startDate', 'endDate',
+          'progressPercent', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'code', 'title', 'period', 'category', 'objective',
+          'targetMetric', 'scheduleLabel', 'picName', 'startDate', 'endDate',
+          'progressPercent', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.code is string && data.code.size() >= 2 && data.code.size() <= 32 && data.code.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+        && data.period is string && data.period in ['Harian', 'Mingguan', 'Bulanan', 'Triwulan', 'Tahunan']
+        && isValidCategory(data.category)
+        && data.objective is string && data.objective.size() >= 2 && data.objective.size() <= 800
+        && data.targetMetric is string && data.targetMetric.size() >= 1 && data.targetMetric.size() <= 240
+        && data.scheduleLabel is string && data.scheduleLabel.size() >= 1 && data.scheduleLabel.size() <= 120
+        && data.picName is string && data.picName.size() >= 1 && data.picName.size() <= 120
+        && isValidDateKey(data.startDate)
+        && isValidDateKey(data.endDate)
+        && data.progressPercent is number && data.progressPercent >= 0 && data.progressPercent <= 100
+        && data.status is string && data.status in ['aktif', 'evaluasi', 'selesai']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkReport(data) {
+      return data.keys().hasAll([
+          'userId', 'reporterName', 'reportType', 'title', 'category',
+          'workDate', 'workTime', 'dayName', 'location', 'description',
+          'linkedPlanId', 'linkedProgramId', 'folderName',
+          'photoUrl', 'photoStoragePath', 'photoFileName',
+          'photoMimeType', 'photoSizeBytes', 'photoWidth', 'photoHeight',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'reporterName', 'reportType', 'title', 'category',
+          'workDate', 'workTime', 'dayName', 'location', 'description',
+          'linkedPlanId', 'linkedProgramId', 'folderName',
+          'photoUrl', 'photoStoragePath', 'photoFileName',
+          'photoMimeType', 'photoSizeBytes', 'photoWidth', 'photoHeight',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.reporterName is string && data.reporterName.size() >= 1 && data.reporterName.size() <= 120
+        && data.reportType is string && data.reportType in ['progress', 'hasil']
+        && (
+          (data.reportType == 'progress' && data.folderName == 'laporan-progress') ||
+          (data.reportType == 'hasil' && data.folderName == 'laporan-hasil')
+        )
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+        && isValidCategory(data.category)
+        && isValidDateKey(data.workDate)
+        && data.workTime is string && data.workTime.size() >= 5 && data.workTime.size() <= 12
+        && data.dayName is string && data.dayName.size() >= 3 && data.dayName.size() <= 20
+        && data.location is string && data.location.size() >= 1 && data.location.size() <= 120
+        && data.description is string && data.description.size() <= 1000
+        && data.linkedPlanId is string && data.linkedPlanId.size() <= 128
+        && data.linkedProgramId is string && data.linkedProgramId.size() <= 128
+        && isValidUploadUrl(data.photoUrl, false)
+        && isValidStoragePath(data.photoStoragePath, false)
+        && data.photoFileName is string && data.photoFileName.size() >= 1 && data.photoFileName.size() <= 180
+        && data.photoMimeType is string && data.photoMimeType in ['image/jpeg', 'image/png', 'image/webp']
+        && data.photoSizeBytes is number && data.photoSizeBytes > 0 && data.photoSizeBytes <= 10485760
+        && data.photoWidth is number && data.photoWidth >= 0 && data.photoWidth <= 10000
+        && data.photoHeight is number && data.photoHeight >= 0 && data.photoHeight <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // Collection Rules
+    // ---------------------------------------------------------
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName', 'position', 'unit', 'defaultShift', 'photoURL', 'employeeId', 'updatedAt'
+          ]))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(userId)
+        && isValidAdminRecord(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    match /attendance/{recordId} {
+      allow get: if isValidId(recordId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(recordId)
+        && isValidAttendance(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().status == 'in_progress'
+        && incoming().clockOutTime == ''
+        && incoming().clockOutTimestamp == 0
+        && incoming().clockOutPhotoUrl == ''
+        && incoming().clockOutPhotoPath == ''
+        && incoming().clockOutFileName == ''
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(recordId)
+        && isValidAttendance(incoming())
+        && incoming().userId == existing().userId
+        && incoming().dateKey == existing().dateKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid
+            && existing().status == 'in_progress'
+            && incoming().status == 'completed'
+            && incoming().clockOutTime.size() >= 5
+            && incoming().clockOutTimestamp > 0
+            && incoming().clockOutPhotoUrl.size() > 0
+            && incoming().clockOutPhotoPath.size() > 0
+            && incoming().clockOutFileName.size() > 0
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'clockOutTime', 'clockOutTimestamp', 'clockOutPhotoUrl',
+              'clockOutPhotoPath', 'clockOutFileName', 'clockOutNote',
+              'status', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(recordId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /workPlans/{planId} {
+      allow get: if isValidId(planId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(planId)
+        && isValidWorkPlan(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(planId)
+        && isValidWorkPlan(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid
+            && existing().status != 'selesai'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'picName', 'title', 'category', 'priority', 'scheduleType',
+              'targetDate', 'location', 'description', 'checklistSummary',
+              'progressPercent', 'status', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(planId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /workPrograms/{programId} {
+      allow get: if isValidId(programId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(programId)
+        && isValidWorkProgram(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(programId)
+        && isValidWorkProgram(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid
+            && existing().status != 'selesai'
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'code', 'title', 'period', 'category', 'objective',
+              'targetMetric', 'scheduleLabel', 'picName', 'startDate',
+              'endDate', 'progressPercent', 'status', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(programId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /workReports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+      allow create: if isVerified()
+        && isValidId(reportId)
+        && isValidWorkReport(incoming())
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(reportId)
+        && isValidWorkReport(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            existing().userId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'category', 'location', 'description',
+              'linkedPlanId', 'linkedProgramId', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(reportId) && isSignedIn() && (existing().userId == request.auth.uid || isAdmin());
+    }
+  }
+}

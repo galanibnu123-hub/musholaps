@@ -1,0 +1,527 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil petugas operasional Mushola KCIC Padalarang.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "position": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "defaultShift": {
+          "type": "string",
+          "enum": ["Pagi (06.00 - 14.00)", "Sore (14.00 - 22.00)", "Malam (22.00 - 06.00)", "Reguler (08.00 - 17.00)"]
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "employeeId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "position", "unit", "defaultShift", "createdAt", "updatedAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Daftar administrator pengawas operasional.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "role", "createdAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Catatan absensi foto masuk dan pulang kerja harian.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dayName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20
+        },
+        "shift": {
+          "type": "string",
+          "enum": ["Pagi (06.00 - 14.00)", "Sore (14.00 - 22.00)", "Malam (22.00 - 06.00)", "Reguler (08.00 - 17.00)"]
+        },
+        "clockInTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 12
+        },
+        "clockInTimestamp": {
+          "type": "number"
+        },
+        "clockInPhotoUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "clockInPhotoPath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "clockInFileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "clockInNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "clockOutTime": {
+          "type": "string",
+          "maxLength": 12
+        },
+        "clockOutTimestamp": {
+          "type": "number"
+        },
+        "clockOutPhotoUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "clockOutPhotoPath": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "clockOutFileName": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "clockOutNote": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": ["in_progress", "completed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "userName",
+        "dateKey",
+        "dayName",
+        "shift",
+        "clockInTime",
+        "clockInTimestamp",
+        "clockInPhotoUrl",
+        "clockInPhotoPath",
+        "clockInFileName",
+        "clockInNote",
+        "clockOutTime",
+        "clockOutTimestamp",
+        "clockOutPhotoUrl",
+        "clockOutPhotoPath",
+        "clockOutFileName",
+        "clockOutNote",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkPlan": {
+      "title": "WorkPlan",
+      "description": "Rencana kerja terstruktur operasional mushola.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "picName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Kebersihan", "Pemeliharaan", "Kenyamanan Jamaah", "Perlengkapan", "Pelayanan", "Administrasi"]
+        },
+        "priority": {
+          "type": "string",
+          "enum": ["Tinggi", "Sedang", "Rendah"]
+        },
+        "scheduleType": {
+          "type": "string",
+          "enum": ["Harian", "Mingguan", "Bulanan"]
+        },
+        "targetDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "checklistSummary": {
+          "type": "array",
+          "description": "Daftar langkah kerja terstruktur (maks 15 item)."
+        },
+        "progressPercent": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["rencana", "berjalan", "selesai"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "picName",
+        "title",
+        "category",
+        "priority",
+        "scheduleType",
+        "targetDate",
+        "location",
+        "description",
+        "checklistSummary",
+        "progressPercent",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkProgram": {
+      "title": "WorkProgram",
+      "description": "Program kerja terstruktur jangka pendek dan panjang.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "period": {
+          "type": "string",
+          "enum": ["Harian", "Mingguan", "Bulanan", "Triwulan", "Tahunan"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Kebersihan", "Pemeliharaan", "Kenyamanan Jamaah", "Perlengkapan", "Pelayanan", "Administrasi"]
+        },
+        "objective": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 800
+        },
+        "targetMetric": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "scheduleLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "picName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "startDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "endDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "progressPercent": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["aktif", "evaluasi", "selesai"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "code",
+        "title",
+        "period",
+        "category",
+        "objective",
+        "targetMetric",
+        "scheduleLabel",
+        "picName",
+        "startDate",
+        "endDate",
+        "progressPercent",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WorkReport": {
+      "title": "WorkReport",
+      "description": "Laporan foto progress kerja dan foto hasil kerja beserta metadata arsip file.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "reporterName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "reportType": {
+          "type": "string",
+          "enum": ["progress", "hasil"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Kebersihan", "Pemeliharaan", "Kenyamanan Jamaah", "Perlengkapan", "Pelayanan", "Administrasi"]
+        },
+        "workDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "workTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 12
+        },
+        "dayName": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 20
+        },
+        "location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "linkedPlanId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "linkedProgramId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "folderName": {
+          "type": "string",
+          "enum": ["laporan-progress", "laporan-hasil"]
+        },
+        "photoUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "photoStoragePath": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "photoFileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "photoMimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/png", "image/webp"]
+        },
+        "photoSizeBytes": {
+          "type": "number"
+        },
+        "photoWidth": {
+          "type": "number"
+        },
+        "photoHeight": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "reporterName",
+        "reportType",
+        "title",
+        "category",
+        "workDate",
+        "workTime",
+        "dayName",
+        "location",
+        "description",
+        "linkedPlanId",
+        "linkedProgramId",
+        "folderName",
+        "photoUrl",
+        "photoStoragePath",
+        "photoFileName",
+        "photoMimeType",
+        "photoSizeBytes",
+        "photoWidth",
+        "photoHeight",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil kerja masing-masing petugas (terisolasi per pemilik/admin)."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Daftar administrator pengawas operasional."
+    },
+    "/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Rekam absensi foto masuk dan pulang harian."
+    },
+    "/workPlans/{planId}": {
+      "schema": { "$ref": "#/entities/WorkPlan" },
+      "description": "Rencana kerja terstruktur dengan checklist tugas."
+    },
+    "/workPrograms/{programId}": {
+      "schema": { "$ref": "#/entities/WorkProgram" },
+      "description": "Program kerja terstruktur harian hingga tahunan."
+    },
+    "/workReports/{reportId}": {
+      "schema": { "$ref": "#/entities/WorkReport" },
+      "description": "Laporan foto progress kerja dan foto hasil kerja beserta referensi file penyimpanan."
+    }
+  }
+}
